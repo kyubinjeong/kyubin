@@ -50,7 +50,7 @@ button.sm{min-height:36px;padding:6px 10px;font-size:14px}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--mute);cursor:pointer}
 .drop.on{border-color:var(--acc);background:var(--accbg)}
 .sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px;background:var(--film);padding:10px;border-radius:10px;min-height:180px}
-.sheet:empty::before{content:"사진을 올리면 여기 번호 순서로 깔려요. 촬영 시간순으로 정렬됩니다.";color:#8b8e94;font-size:14px;grid-column:1/-1;align-self:center;text-align:center}
+.sheet:empty::before{content:"여기에 올린 사진은 모든 글에서 골라 쓸 수 있어요. 글마다 따로 올리려면 2단계 주제 카드에서 올리세요.";color:#8b8e94;font-size:14px;grid-column:1/-1;align-self:center;text-align:center}
 .fr{background:#1d1e21;border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
 .fr .ph{position:relative;aspect-ratio:4/3;background:#2a2b2f;display:grid;place-items:center;color:#8b8e94;font-size:13px;text-align:center;padding:6px}
 .fr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -65,6 +65,11 @@ button.sm{min-height:36px;padding:6px 10px;font-size:14px}
 .tp{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
 .tp .head{display:grid;grid-template-columns:minmax(0,1fr) 150px 220px;gap:10px}
 @media(max-width:760px){.tp .head{grid-template-columns:minmax(0,1fr)}}
+.tph{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel)}
+.tph.on{border-color:var(--acc);background:var(--accbg)}
+.tph .top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.msheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px;background:var(--film);padding:8px;border-radius:8px}
+.tph details{margin-top:10px}.tph summary{cursor:pointer;font-size:14px;color:var(--mute);min-height:32px;display:flex;align-items:center}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{border:1px solid var(--line);background:var(--bg);color:var(--mute);border-radius:6px;min-width:44px;min-height:36px;font:inherit;font-size:14px;cursor:pointer;padding:0 6px;display:flex;align-items:center;gap:4px}
 .chip img{width:26px;height:26px;object-fit:cover;border-radius:3px}
@@ -105,7 +110,7 @@ button.sm{min-height:36px;padding:6px 10px;font-size:14px}
 .guide{font-size:15px}.guide ul{padding-left:20px;margin:6px 0}
 .hide{display:none!important}
 @media(prefers-reduced-motion:no-preference){.tp{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
-@media(max-width:600px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.msheet{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -122,7 +127,7 @@ button.sm{min-height:36px;padding:6px 10px;font-size:14px}
 <main class="band">
 <section id="v-write">
   <p id="noai" class="warnline hide">이 화면에서는 Claude 연결을 쓸 수 없어서 주제 나누기와 초안 작성이 꺼져 있어요. claude.ai에서 이 페이지를 열어주세요.</p>
-  <div class="step"><span class="num">1</span><div><h2>스토리와 사진</h2><p class="note">사진마다 메모를 한 줄씩 적어주세요(가게명, 가격, 맛, 대기 시간 등). 직접 경험한 디테일이 많을수록 검색 노출에 유리하고, AI가 내용을 지어낼 여지도 줄어듭니다.</p></div></div>
+  <div class="step"><span class="num">1</span><div><h2>스토리</h2><p class="note">스토리만 적고 '주제 나누기'를 누른 뒤, 2단계 주제 카드마다 그 글에 쓸 사진을 앨범에서 골라 올리면 됩니다. 사진을 먼저 한꺼번에 올려도 됩니다. 사진마다 메모를 한 줄씩 적어주세요(가게명, 가격, 맛, 대기 시간 등). 직접 경험한 디테일이 많을수록 검색 노출에 유리하고, AI가 내용을 지어낼 여지도 줄어듭니다.</p></div></div>
   <div class="grid2">
     <div class="card">
       <label for="f-title">작업 이름</label>
@@ -145,8 +150,8 @@ button.sm{min-height:36px;padding:6px 10px;font-size:14px}
       </div>
     </div>
     <div>
-      <div class="drop" id="drop" tabindex="0" role="button">사진을 끌어다 놓거나 <b>눌러서 선택</b> (JPG·PNG·WebP)<br><span class="note">아이폰 HEIC는 사진 앱에서 고를 때 보통 JPG로 바뀌어 올라갑니다. 안 되면 '호환성 우선'으로 내보내 주세요.</span></div>
-      <input type="file" id="file" accept="image/*" multiple class="hide">
+      <div class="drop" id="drop" tabindex="0" role="button"><b>전체 사진 한꺼번에 올리기</b> (선택 사항, JPG·PNG·WebP)<br><span class="note">아이폰 HEIC는 사진 앱에서 고를 때 보통 JPG로 바뀌어 올라갑니다. 안 되면 '호환성 우선'으로 내보내 주세요.</span></div>
+      <input type="file" id="file" accept="image/*" multiple class="hide"><input type="file" id="tfile" accept="image/*" multiple class="hide">
       <div class="sheet" id="sheet"></div>
     </div>
   </div>
@@ -158,7 +163,7 @@ button.sm{min-height:36px;padding:6px 10px;font-size:14px}
     <span class="status" id="st" aria-live="polite"></span>
   </div>
 
-  <div class="step"><span class="num">2</span><div><h2>글 주제</h2><p class="note">글 하나에 장소 하나가 원칙입니다. 제목, 분류, 메인 키워드, 사진 배정을 고친 다음 초안을 만드세요.</p></div></div>
+  <div class="step"><span class="num">2</span><div><h2>글 주제</h2><p class="note">글 하나에 장소 하나가 원칙입니다. 카드마다 '앨범에서 사진 올리기'로 그 글에 쓸 사진을 고르고, 제목·분류·키워드를 고친 다음 초안을 만드세요.</p></div></div>
   <div class="topics" id="topics"><div class="empty">아직 주제가 없어요. 1단계를 채우고 '주제 나누기'를 누르거나 직접 추가하세요.</div></div>
   <div class="bar"><button class="btn" id="b-add">주제 직접 추가</button></div>
 </section>
@@ -255,7 +260,7 @@ const SAMPLE_STORY=`11/14~17 3박 4일, 아내와 둘이.
 3일차: 교토 이동. 기요미즈데라 아침 8시 도착해서 한산했음. 니넨자카 산책, 말차 카페에서 파르페.
 4일차: 후시미이나리 아침 일찍 → 공항. 교통은 이코카 카드만 썼고 패스는 안 삼.`;
 const S={pid:null,title:'',story:'',tone:'',sp:{type:'',brand:'',text:''},photos:[],topics:[]};
-let TPL={...DEF_TPL},sample=null,db=null,uid=null,imgMax=0,ctl=null,timer=null;
+const OPEN=new Set();let TPL={...DEF_TPL},sample=null,db=null,uid=null,imgMax=0,ctl=null,timer=null;
 
 /* ---------- 사진: EXIF 촬영시간 + 리사이즈 ---------- */
 function exifDate(buf){try{const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;let o=2;
@@ -274,25 +279,32 @@ async function resize(file){const bmp=await createImageBitmap(file,{imageOrienta
   c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close?.();
   return new Promise(r=>c.toBlob(r,'image/jpeg',.85))}
 const fmtTime=ms=>{const d=new Date(ms),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
-async function addFiles(list){const files=[...list].filter(f=>f.type.startsWith('image/')||/\.(heic|heif)$/i.test(f.name));if(!files.length)return;
+async function addFiles(list,tid){const got=[];const files=[...list].filter(f=>f.type.startsWith('image/')||/\.(heic|heif)$/i.test(f.name));if(!files.length)return;
   status(`사진 ${files.length}장 정리 중…`);let bad=0;
   for(const f of files){let date=null;try{date=exifDate(await f.slice(0,262144).arrayBuffer())}catch(e){}
     let blob=null;try{blob=await resize(f)}catch(e){bad++}
     const old=S.photos.find(p=>p.name===f.name);
-    if(old){old.blob=blob;old.url&&URL.revokeObjectURL(old.url);old.url=blob?URL.createObjectURL(blob):'';old.date=old.date||date||fmtTime(f.lastModified)}
-    else S.photos.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:f.name,date:date||fmtTime(f.lastModified),memo:'',blob,url:blob?URL.createObjectURL(blob):''})}
-  S.photos.sort((a,b)=>a.date.localeCompare(b.date));renderSheet();renderTopics();
-  status(bad?`${bad}장은 이 브라우저에서 열 수 없어요(HEIC 등). JPG로 내보내 다시 올려주세요.`:`사진 ${S.photos.length}장 준비됨`,!!bad)}
+    if(old){got.push(old.id);old.blob=blob;old.url&&URL.revokeObjectURL(old.url);old.url=blob?URL.createObjectURL(blob):'';old.date=old.date||date||fmtTime(f.lastModified)}
+    else{const nid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);got.push(nid);S.photos.push({id:nid,name:f.name,date:date||fmtTime(f.lastModified),memo:'',blob,url:blob?URL.createObjectURL(blob):''})}}
+  S.photos.sort((a,b)=>a.date.localeCompare(b.date));const tt=tid&&S.topics.find(t=>t.id===tid);
+  if(tt){got.forEach(id=>tt.photos.includes(id)||tt.photos.push(id));tt.photos.sort((a,b)=>pno(a)-pno(b))}
+  renderSheet();renderTopics();
+  status(bad?`${bad}장은 이 브라우저에서 열 수 없어요(HEIC 등). JPG로 내보내 다시 올려주세요.`:tt?`'${tt.title}'에 사진 ${got.length}장을 넣었어요.`:`사진 ${S.photos.length}장 준비됨`,!!bad)}
 const pno=id=>S.photos.findIndex(p=>p.id===id)+1;
 function renderSheet(){$('#sheet').innerHTML=S.photos.map((p,i)=>`<div class="fr" data-id="${p.id}"><div class="ph"><span class="no">${i+1}</span>
   ${p.url?`<img src="${p.url}" alt="사진 ${i+1}">`:`<span>사진 다시 올리기 필요<br>${esc(p.name)}</span>`}<button class="x" data-act="rm" aria-label="사진 ${i+1} 빼기">×</button></div>
   <div class="meta">${esc(p.date)}</div><input data-act="memo" value="${esc(p.memo)}" placeholder="메모: 가게명, 가격, 한 줄 평" aria-label="사진 ${i+1} 메모"></div>`).join('')}
-$('#sheet').addEventListener('input',e=>{if(e.target.dataset.act==='memo'){const p=S.photos.find(x=>x.id===e.target.closest('.fr').dataset.id);if(p)p.memo=e.target.value}});
+$('#sheet').addEventListener('input',e=>{if(e.target.dataset.act==='memo'){const p=S.photos.find(x=>x.id===e.target.closest('.fr').dataset.id);if(p){p.memo=e.target.value;document.querySelectorAll(`[data-pmemo="${p.id}"]`).forEach(i=>i.value=p.memo)}}});
 $('#sheet').addEventListener('click',e=>{if(e.target.dataset.act!=='rm')return;const id=e.target.closest('.fr').dataset.id;
   const p=S.photos.find(x=>x.id===id);p?.url&&URL.revokeObjectURL(p.url);S.photos=S.photos.filter(x=>x.id!==id);
   S.topics.forEach(t=>t.photos=t.photos.filter(x=>x!==id));renderSheet();renderTopics()});
 const drop=$('#drop');drop.onclick=()=>$('#file').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file').click()}};
 $('#file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('#tfile').onchange=e=>{addFiles(e.target.files,e.target.dataset.tid);e.target.value=''};
+$('#topics').addEventListener('toggle',e=>{const id=e.target.dataset?.dt;if(id)e.target.open?OPEN.add(id):OPEN.delete(id)},true);
+['dragover','dragenter'].forEach(ty=>$('#topics').addEventListener(ty,e=>{const z=e.target.closest?.('[data-drop]');if(z){e.preventDefault();z.classList.add('on')}}));
+$('#topics').addEventListener('dragleave',e=>{const z=e.target.closest?.('[data-drop]');if(z&&!z.contains(e.relatedTarget))z.classList.remove('on')});
+$('#topics').addEventListener('drop',e=>{const z=e.target.closest?.('[data-drop]');if(!z)return;e.preventDefault();z.classList.remove('on');addFiles(e.dataTransfer.files,z.dataset.drop)});
 ['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on')}));
 ['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('on')}));
 drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
@@ -364,19 +376,23 @@ function renderTopics(){const box=$('#topics');
       <div><label>메인 키워드</label><input data-f="mainKeyword" value="${esc(t.mainKeyword)}" placeholder="예: 오사카 라멘 맛집"></div></div>
     <label>보조 키워드 (쉼표로 구분)</label><input data-f="subKeywords" value="${esc(t.subKeywords.join(', '))}">
     ${t.angle?`<p class="angle">${esc(t.angle)}</p>`:''}${t.missing.length?`<p class="miss">작성 전 확인: ${esc(t.missing.join(', '))}</p>`:''}
-    <label>이 글에 쓸 사진 (눌러서 넣고 빼기, ${t.photos.length}장)</label>
-    <div class="chips">${S.photos.map((p,j)=>`<button class="chip" data-pid="${p.id}" aria-pressed="${t.photos.includes(p.id)}">${p.url?`<img src="${p.url}" alt="">`:''}${j+1}</button>`).join('')||'<span class="note">사진이 없어요.</span>'}</div>
+    <div class="tph" data-drop="${t.id}"><div class="top"><h3>이 글 사진 ${t.photos.length}장</h3><button class="btn sm pri" data-act="upl">앨범에서 사진 올리기</button></div>
+    ${t.photos.length?`<div class="msheet">${t.photos.map(id=>{const p=S.photos.find(x=>x.id===id);if(!p)return'';const n=pno(id);return `<div class="fr"><div class="ph"><span class="no">${n}</span>${p.url?`<img src="${p.url}" alt="사진 ${n}">`:`<span>다시 올리기 필요<br>${esc(p.name)}</span>`}<button class="x" data-act="unassign" data-pid2="${id}" aria-label="이 글에서 사진 ${n} 빼기">×</button></div><div class="meta">${esc(p.date)}</div><input data-pmemo="${id}" value="${esc(p.memo)}" placeholder="메모: 가게명, 가격, 한 줄 평" aria-label="사진 ${n} 메모"></div>`}).join('')}</div>`:'<p class="note" style="margin:8px 0 0">이 글에 쓸 사진을 앨범에서 골라 올리세요. 이 칸에 끌어다 놓아도 됩니다.</p>'}
+    ${S.photos.length?`<details data-dt="${t.id}"${OPEN.has(t.id)?' open':''}><summary>올려둔 전체 사진에서 고르기 (${S.photos.length}장)</summary><div class="chips">${S.photos.map((p,j)=>`<button class="chip" data-pid="${p.id}" aria-pressed="${t.photos.includes(p.id)}">${p.url?`<img src="${p.url}" alt="">`:''}${j+1}</button>`).join('')}</div></details>`:''}</div>
     <div class="bar"><button class="btn pri" data-ai data-act="draft"${sample?'':' disabled'}>${t.draft?'초안 다시 쓰기':'초안 작성'}</button>
       <button class="btn sm" data-act="up" aria-label="위로">↑</button><button class="btn sm" data-act="down" aria-label="아래로">↓</button><button class="btn sm" data-act="del">삭제</button></div>
     <div class="dslot"></div></article>`).join('');
   S.topics.forEach(t=>t.draft&&renderDraft(t))}
 const tOf=el=>S.topics.find(t=>t.id===el.closest('.tp')?.dataset.id);
-$('#topics').addEventListener('input',e=>{const f=e.target.dataset.f,t=tOf(e.target);if(!f||!t)return;
+$('#topics').addEventListener('input',e=>{const pm=e.target.dataset.pmemo;if(pm){const p=S.photos.find(x=>x.id===pm);if(p){p.memo=e.target.value;document.querySelectorAll(`[data-pmemo="${pm}"]`).forEach(i=>i!==e.target&&(i.value=p.memo));const si=document.querySelector(`.fr[data-id="${pm}"] input`);if(si)si.value=p.memo}return}
+  const f=e.target.dataset.f,t=tOf(e.target);if(!f||!t)return;
   t[f]=f==='subKeywords'?e.target.value.split(',').map(s=>s.trim()).filter(Boolean):e.target.value;
   if(t.draft&&f==='mainKeyword')renderDraft(t)});
 $('#topics').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=tOf(b);if(!t)return;
   if(b.dataset.pid){const id=b.dataset.pid;t.photos=t.photos.includes(id)?t.photos.filter(x=>x!==id):[...t.photos,id].sort((a,c)=>pno(a)-pno(c));
-    b.setAttribute('aria-pressed',t.photos.includes(id));b.closest('.tp').querySelector('.chips').previousElementSibling.textContent=`이 글에 쓸 사진 (눌러서 넣고 빼기, ${t.photos.length}장)`;return}
+    OPEN.add(t.id);renderTopics();return}
+  if(b.dataset.act==='unassign'){t.photos=t.photos.filter(x=>x!==b.dataset.pid2);renderTopics();return}
+  if(b.dataset.act==='upl'){$('#tfile').dataset.tid=t.id;$('#tfile').click();return}
   const i=S.topics.indexOf(t),a=b.dataset.act;
   if(a==='del'){if(b.dataset.sure){S.topics.splice(i,1);renderTopics()}else{b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제'}}
   else if(a==='up'&&i>0){[S.topics[i-1],S.topics[i]]=[S.topics[i],S.topics[i-1]];renderTopics()}
