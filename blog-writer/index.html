@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>블로그 초안 작업실</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* VOICE: 조용한 편집 책상. 실무 도구라 장식보다 손에 잡히는 흐름
+   IDEA: 사진가의 밀착 인화지(contact sheet). 번호 붙은 프레임 위에 원고를 얹는다
+   PICTURE: 올린 사진이 번호 프레임으로 깔린 인화지 자체
+   COLOUR and TYPE: 흰 바탕, 먹색 글씨, 주홍 한 점(#e0442b). Pretendard 4단계 크기
+   LAYOUT: 상단 탭 → 1 스토리·사진(넓으면 2단) → 2 주제 카드 → 3 카드 안 초안 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#131416);--ink:light-dark(#17191d,#ecebe7);--mute:light-dark(#62666d,#a0a3a9);
+--line:light-dark(#e3e1dc,#2c2e33);--panel:light-dark(#f6f5f2,#1b1c20);--acc:light-dark(#d93d24,#ff6a4d);
+--accbg:light-dark(#fdece8,#3a1d17);--ok:light-dark(#1d7448,#62c792);--warn:light-dark(#9a5b00,#f0b44c);--film:#101113}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+header.band{padding-bottom:0}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 6px;text-wrap:balance;letter-spacing:-.02em}
+h2{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+h3{font-size:17px;margin:0}
+p{margin:0 0 8px}.sub{color:var(--mute);font-size:15px}
+.tabs{display:flex;gap:4px;margin-top:18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:12px 14px;font-size:16px;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc);font-weight:700}
+.step{display:flex;gap:12px;align-items:baseline;margin:28px 0 12px}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:15px}
+.grid2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+label:first-child{margin-top:0}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical;line-height:1.55}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 160px}
+button.btn{font:inherit;font-size:16px;min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;flex:none}
+button.btn:hover{border-color:var(--ink)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.pri:hover{filter:brightness(1.05);border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.sm{min-height:36px;padding:6px 10px;font-size:14px}
+.note{font-size:14px;color:var(--mute)}
+.warnline{font-size:14px;color:var(--warn)}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--mute);cursor:pointer}
+.drop.on{border-color:var(--acc);background:var(--accbg)}
+.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px;background:var(--film);padding:10px;border-radius:10px;min-height:180px}
+.sheet:empty::before{content:"사진을 올리면 여기 번호 순서로 깔려요. 촬영 시간순으로 정렬됩니다.";color:#8b8e94;font-size:14px;grid-column:1/-1;align-self:center;text-align:center}
+.fr{background:#1d1e21;border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
+.fr .ph{position:relative;aspect-ratio:4/3;background:#2a2b2f;display:grid;place-items:center;color:#8b8e94;font-size:13px;text-align:center;padding:6px}
+.fr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fr .no{position:absolute;left:6px;top:6px;background:var(--acc);color:#fff;font-weight:700;font-size:13px;padding:1px 7px;border-radius:4px;z-index:1}
+.fr .x{position:absolute;right:4px;top:4px;z-index:1;border:0;background:#000a;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:16px}
+.fr .meta{font-size:12px;color:#a7aab0;padding:4px 6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr input{border:0;border-radius:0;background:#26272b;color:#f1f0ec;font-size:14px;min-height:38px;padding:6px 8px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.status{font-size:14px;color:var(--mute)}
+.status.err{color:var(--acc)}
+.topics{display:grid;gap:14px}
+.tp{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
+.tp .head{display:grid;grid-template-columns:minmax(0,1fr) 150px 220px;gap:10px}
+@media(max-width:760px){.tp .head{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--mute);border-radius:6px;min-width:44px;min-height:36px;font:inherit;font-size:14px;cursor:pointer;padding:0 6px;display:flex;align-items:center;gap:4px}
+.chip img{width:26px;height:26px;object-fit:cover;border-radius:3px}
+.chip[aria-pressed=true]{border-color:var(--acc);color:var(--ink);background:var(--accbg);font-weight:700}
+.angle{font-size:15px;color:var(--mute);margin-top:8px}
+.miss{font-size:14px;color:var(--warn);margin-top:4px}
+.draft{margin-top:14px;border-top:1px solid var(--line);padding-top:14px;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:20px}
+@media(max-width:900px){.draft{grid-template-columns:minmax(0,1fr)}}
+.paper{max-width:680px}
+.paper h4{font-size:19px;margin:26px 0 8px;padding-left:10px;border-left:4px solid var(--acc)}
+.paper p{margin:0 0 12px;white-space:pre-wrap}
+.paper figure{margin:12px 0 16px}
+.paper figure .pimg{width:100%;max-height:420px;object-fit:cover;border-radius:6px;display:block;background:var(--panel)}
+.paper figure .pph{padding:30px;border:1px dashed var(--line);border-radius:6px;text-align:center;color:var(--mute);font-size:14px}
+.paper figcaption{font-size:14px;color:var(--mute);margin-top:4px}
+.info{border:1px solid var(--line);border-radius:8px;margin:8px 0 14px;font-size:15px;width:100%;border-collapse:collapse}
+.info td{padding:7px 10px;border-top:1px solid var(--line);vertical-align:top}
+.info tr:first-child td{border-top:0}.info td:first-child{width:6.5em;color:var(--mute);white-space:nowrap}
+.titles label{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:16px;margin:6px 0;cursor:pointer}
+.titles input{width:auto;min-height:auto;margin-top:6px;accent-color:var(--acc)}
+.tags{color:var(--mute);font-size:15px;word-break:keep-all}
+.side{display:flex;flex-direction:column;gap:12px}
+.side .card{padding:14px}
+.chk{list-style:none;margin:0;padding:0;font-size:14px}
+.chk li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px;padding:5px 0;border-top:1px solid var(--line)}
+.chk li:first-child{border-top:0}
+.chk .d{width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--ok)}
+.chk .w .d{background:var(--warn)}
+.chk b{font-weight:600}
+.order{font-size:14px;color:var(--mute);word-break:keep-all}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.arch li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.arch ul{list-style:none;margin:0;padding:0}
+.arch .t{flex:1 1 220px;font-weight:600}
+.arch .m{color:var(--mute);font-size:14px;flex:1 1 160px}
+.tpl{display:grid;gap:14px}
+.tpl textarea{min-height:200px;font-size:15px}
+.guide{font-size:15px}.guide ul{padding-left:20px;margin:6px 0}
+.hide{display:none!important}
+@media(prefers-reduced-motion:no-preference){.tp{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media(max-width:600px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>블로그 초안 작업실</h1>
+  <p class="sub">스토리와 사진을 올리면 글 주제를 나누고, 네이버 블로그 양식에 맞춘 초안과 점검표를 만듭니다. 발행 전 최종 검토는 직접 해주세요.</p>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-v="write" aria-selected="true">작성</button>
+    <button role="tab" data-v="arch" aria-selected="false">보관함</button>
+    <button role="tab" data-v="tpl" aria-selected="false">글 양식</button>
+  </nav>
+</header>
+
+<main class="band">
+<section id="v-write">
+  <p id="noai" class="warnline hide">이 화면에서는 Claude 연결을 쓸 수 없어서 주제 나누기와 초안 작성이 꺼져 있어요. claude.ai에서 이 페이지를 열어주세요.</p>
+  <div class="step"><span class="num">1</span><div><h2>스토리와 사진</h2><p class="note">사진마다 메모를 한 줄씩 적어주세요(가게명, 가격, 맛, 대기 시간 등). 직접 경험한 디테일이 많을수록 검색 노출에 유리하고, AI가 내용을 지어낼 여지도 줄어듭니다.</p></div></div>
+  <div class="grid2">
+    <div class="card">
+      <label for="f-title">작업 이름</label>
+      <input id="f-title" placeholder="예: 2026 오사카·교토 3박 4일">
+      <label for="f-story">스토리 (자유롭게, 시간 순서대로)</label>
+      <textarea id="f-story" rows="11"></textarea>
+      <p class="note" id="sample-note">입력란에 들어 있는 글은 예시입니다. 지우고 직접 적어주세요.</p>
+      <div class="row">
+        <div><label for="f-tone">문체</label>
+          <select id="f-tone"><option>담백한 정보형 + 1인칭 경험</option><option>친근한 대화체 (~했어요)</option><option>간결한 리뷰형 (~했다)</option></select></div>
+        <div><label for="f-sp">협찬 여부</label>
+          <select id="f-sp"><option value="">협찬 아님</option><option value="제품·서비스 무상 제공">제품·서비스 무상 제공</option><option value="원고료 지급">원고료 지급</option><option value="할인·체험권 제공">할인·체험권 제공</option></select></div>
+      </div>
+      <div id="sp-box" class="hide">
+        <label for="f-brand">협찬사</label>
+        <input id="f-brand" placeholder="예: OO호텔">
+        <label for="f-sptext">표기 문구 (도입부 첫 문장에 그대로 들어갑니다)</label>
+        <input id="f-sptext">
+        <p class="note">⚠️ 근거: 「추천·보증 등에 관한 표시·광고 심사지침」(공정거래위원회). 표기 위치와 문구 기준은 최신 개정 원문 확인이 필요합니다.</p>
+      </div>
+    </div>
+    <div>
+      <div class="drop" id="drop" tabindex="0" role="button">사진을 끌어다 놓거나 <b>눌러서 선택</b> (JPG·PNG·WebP)<br><span class="note">아이폰 HEIC는 사진 앱에서 고를 때 보통 JPG로 바뀌어 올라갑니다. 안 되면 '호환성 우선'으로 내보내 주세요.</span></div>
+      <input type="file" id="file" accept="image/*" multiple class="hide">
+      <div class="sheet" id="sheet"></div>
+    </div>
+  </div>
+  <div class="bar">
+    <button class="btn pri" id="b-plan">주제 나누기</button>
+    <button class="btn" id="b-save">보관함에 저장</button>
+    <button class="btn" id="b-new">새 작업</button>
+    <button class="btn hide" id="b-stop">멈추기</button>
+    <span class="status" id="st" aria-live="polite"></span>
+  </div>
+
+  <div class="step"><span class="num">2</span><div><h2>글 주제</h2><p class="note">글 하나에 장소 하나가 원칙입니다. 제목, 분류, 메인 키워드, 사진 배정을 고친 다음 초안을 만드세요.</p></div></div>
+  <div class="topics" id="topics"><div class="empty">아직 주제가 없어요. 1단계를 채우고 '주제 나누기'를 누르거나 직접 추가하세요.</div></div>
+  <div class="bar"><button class="btn" id="b-add">주제 직접 추가</button></div>
+</section>
+
+<section id="v-arch" class="hide">
+  <h2>보관함</h2>
+  <p class="note" id="arch-where">작업 내용(스토리, 메모, 주제, 초안)을 저장합니다. 사진 파일은 저장하지 않으니, 불러온 뒤 같은 사진을 다시 올리면 파일 이름으로 자동 연결됩니다.</p>
+  <div class="arch" id="arch"><div class="empty">불러오는 중…</div></div>
+</section>
+
+<section id="v-tpl" class="hide">
+  <h2>글 양식</h2>
+  <p class="note">분류별 양식입니다. 초안을 만들 때 이 내용을 그대로 지시문으로 사용하니, 원하는 대로 고쳐서 저장하세요.</p>
+  <div class="card guide" style="margin:14px 0">
+    <h3>공통 SEO 점검 기준 (권장 범위)</h3>
+    <ul>
+      <li>제목: 메인 키워드를 앞쪽에, 30자 안팎, 키워드 나열과 특수문자 남용 금지</li>
+      <li>본문 1,500~2,500자, 직접 찍은 사진 10~20장, 소제목 4~6개</li>
+      <li>메인 키워드는 본문에 3~5회, 문장 안에 자연스럽게</li>
+      <li>장소 글은 네이버 지도 첨부, 영업시간·가격은 발행 시점 기준으로 재확인</li>
+      <li>아쉬운 점도 한 가지 이상 적기 (신뢰도)</li>
+      <li>협찬 글은 경제적 이해관계를 제목이나 본문 첫 부분에 표기</li>
+    </ul>
+    <p class="note">⚠️ 네이버 검색 로직은 공개되지 않았습니다. 위 기준은 공식 가이드와 업계 경험칙을 정리한 권장치입니다. 협찬 표기는 표시광고법과 「추천·보증 등에 관한 표시·광고 심사지침」의 최신 원문 확인이 필요합니다.</p>
+  </div>
+  <div class="tpl" id="tpl"></div>
+  <div class="bar"><button class="btn pri" id="b-tsave">양식 저장</button><button class="btn" id="b-treset">기본값으로 되돌리기</button><span class="status" id="tst"></span></div>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=['맛집','카페','명소','숙소','교통·팁','쇼핑','총정리'];
+const DEF_TPL={
+'맛집':`제목: {지역} {메뉴/업종} {가게명} | 차별 포인트 한 가지 (메인 키워드는 제목 앞쪽)
+도입 2~3문장: 언제, 누구와, 왜 갔는지. 메인 키워드 1회.
+소제목 '기본 정보': 위치, 영업시간, 가격대, 웨이팅, 결제수단을 info 블록으로. "네이버 지도 첨부" 안내 한 줄.
+소제목 '주문한 메뉴': 메뉴별 사진, 가격, 구체적인 맛 묘사(식감, 간, 양).
+소제목 '분위기·좌석': 내부 사진, 좌석 형태, 혼밥 가능 여부.
+소제목 '솔직 후기': 좋았던 점 2개, 아쉬운 점 1개.
+소제목 '방문 팁': 추천 시간대, 주문 팁, 근처에서 이어 갈 코스.
+마무리 1~2문장: 한 줄 총평과 다음 글 예고.`,
+'카페':`제목: {지역} 카페 {가게명} | 분위기나 시그니처 메뉴 한 가지
+도입 2~3문장: 방문 계기와 첫인상.
+소제목 '기본 정보': 위치, 영업시간, 가격대, 좌석 수, 콘센트·와이파이 (info 블록).
+소제목 '메뉴': 시그니처 메뉴 사진과 맛, 가격.
+소제목 '공간': 인테리어, 사진 찍기 좋은 자리.
+소제목 '솔직 후기': 좋았던 점 2개, 아쉬운 점 1개.
+소제목 '방문 팁': 덜 붐비는 시간, 함께 들르기 좋은 곳.
+마무리 1~2문장.`,
+'명소':`제목: {지역} {명소명} | 소요 시간이나 동선 같은 실용 정보 한 가지
+도입 2~3문장: 언제, 어떤 계획으로 갔는지.
+소제목 '기본 정보': 입장료, 운영시간, 소요 시간, 가는 방법 (info 블록).
+소제목 '동선 따라 둘러보기': 실제 이동 순서대로 사진과 설명.
+소제목 '사진 포인트': 잘 나오는 자리와 시간대.
+소제목 '솔직 후기': 좋았던 점, 아쉬웠던 점(혼잡, 날씨 등).
+소제목 '방문 팁': 혼잡 피하는 시간, 복장, 근처 연계 코스.
+마무리 1~2문장.`,
+'숙소':`제목: {지역} 숙소 {숙소명} | 위치나 가격대 같은 핵심 한 가지
+도입 2~3문장: 고른 이유(위치, 예산, 동행).
+소제목 '기본 정보': 위치, 1박 가격(예약 시점 기준), 체크인·체크아웃, 예약 경로 (info 블록).
+소제목 '객실': 크기, 침구, 욕실, 어메니티.
+소제목 '시설·조식': 실제로 써 본 것 위주.
+소제목 '위치·교통': 가까운 역, 공항 이동, 주변 편의시설.
+소제목 '솔직 후기': 장점 2개, 단점 1개, 추천하는 여행자 유형.
+마무리 1~2문장.`,
+'교통·팁':`제목: {지역} {주제} 총정리 | 결론 한 줄 (예: 이런 일정이면 패스가 손해)
+도입: 결론부터 2~3문장.
+소제목 '한눈에 비교': 선택지별 가격, 장단점을 info 블록으로.
+소제목 '구매·사용 방법': 단계별로, 실제 화면이나 표지판 사진과 함께.
+소제목 '직접 써 보니': 실제 일정 기준 손익.
+소제목 '주의할 점': 헷갈렸던 것, 실수한 것.
+마무리: 상황별 추천 한 줄씩.`,
+'쇼핑':`제목: {지역} {매장/쇼핑 품목} | 산 것과 가격 한 가지
+도입 2~3문장.
+소제목 '매장 정보': 위치, 영업시간, 면세 여부 (info 블록).
+소제목 '구매 목록': 품목별 사진, 가격, 고른 이유.
+소제목 '결제·면세 팁'.
+소제목 '솔직 후기': 만족, 후회한 것.
+마무리 1~2문장.`,
+'총정리':`제목: {여행지} {N박 N일} 여행 총정리 | 일정, 경비, 맛집 한 번에
+도입 2~3문장: 여행 시기, 동행, 여행 스타일.
+소제목 '일정 한눈에': 일자별 동선 요약(info 블록, 행 = 일자).
+소제목 '경비 정리': 항목별 금액(항공, 숙소, 교통, 식비, 쇼핑). 모르는 값은 [확인 필요].
+소제목 '일자별 하이라이트': 날마다 사진 1~2장과 한 줄, "자세한 후기는 개별 글 링크" 자리 표시.
+소제목 '다음엔 이렇게': 아쉬웠던 점, 다시 간다면.
+마무리: 시리즈 목차 안내.`};
+const BAD=['최고','무조건','100%','완벽','역대급','인생','미쳤','존맛','필수','강추','유일','1위','극강','대박'];
+const SAMPLE_STORY=`11/14~17 3박 4일, 아내와 둘이.
+1일차: 간사이공항 도착 → 난바 숙소(OO호텔) 체크인 → 도톤보리에서 라멘. 웨이팅 20분, 돈코츠 국물이 진했는데 좀 짰음.
+2일차: 오사카성 → 구로몬시장에서 참치·딸기 → 저녁 우메다 야경.
+3일차: 교토 이동. 기요미즈데라 아침 8시 도착해서 한산했음. 니넨자카 산책, 말차 카페에서 파르페.
+4일차: 후시미이나리 아침 일찍 → 공항. 교통은 이코카 카드만 썼고 패스는 안 삼.`;
+const S={pid:null,title:'',story:'',tone:'',sp:{type:'',brand:'',text:''},photos:[],topics:[]};
+let TPL={...DEF_TPL},sample=null,db=null,uid=null,imgMax=0,ctl=null,timer=null;
+
+/* ---------- 사진: EXIF 촬영시간 + 리사이즈 ---------- */
+function exifDate(buf){try{const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;let o=2;
+  while(o<v.byteLength-4){const m=v.getUint16(o),len=v.getUint16(o+2);
+    if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949;
+      const u16=p=>v.getUint16(p,le),u32=p=>v.getUint32(p,le);
+      const find=(ifd,tag)=>{const n=u16(t+ifd);for(let i=0;i<n;i++){const e=t+ifd+2+i*12;if(u16(e)===tag)return e}return -1};
+      const str=e=>{let s='';const off=t+u32(e+8);for(let i=0;i<19;i++)s+=String.fromCharCode(v.getUint8(off+i));return s};
+      const i0=u32(t+4);let d=null;const ex=find(i0,0x8769);
+      if(ex>=0){const e=find(u32(ex+8),0x9003);if(e>=0)d=str(e)}
+      if(!d){const e=find(i0,0x0132);if(e>=0)d=str(e)}
+      if(d&&/^\d{4}:\d\d:\d\d \d\d:\d\d/.test(d))return d.slice(0,10).replace(/:/g,'-')+' '+d.slice(11,16);return null}
+    if((m&0xFF00)!==0xFF00)return null;o+=2+len}}catch(e){}return null}
+async function resize(file){const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
+  const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');
+  c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close?.();
+  return new Promise(r=>c.toBlob(r,'image/jpeg',.85))}
+const fmtTime=ms=>{const d=new Date(ms),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
+async function addFiles(list){const files=[...list].filter(f=>f.type.startsWith('image/')||/\.(heic|heif)$/i.test(f.name));if(!files.length)return;
+  status(`사진 ${files.length}장 정리 중…`);let bad=0;
+  for(const f of files){let date=null;try{date=exifDate(await f.slice(0,262144).arrayBuffer())}catch(e){}
+    let blob=null;try{blob=await resize(f)}catch(e){bad++}
+    const old=S.photos.find(p=>p.name===f.name);
+    if(old){old.blob=blob;old.url&&URL.revokeObjectURL(old.url);old.url=blob?URL.createObjectURL(blob):'';old.date=old.date||date||fmtTime(f.lastModified)}
+    else S.photos.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:f.name,date:date||fmtTime(f.lastModified),memo:'',blob,url:blob?URL.createObjectURL(blob):''})}
+  S.photos.sort((a,b)=>a.date.localeCompare(b.date));renderSheet();renderTopics();
+  status(bad?`${bad}장은 이 브라우저에서 열 수 없어요(HEIC 등). JPG로 내보내 다시 올려주세요.`:`사진 ${S.photos.length}장 준비됨`,!!bad)}
+const pno=id=>S.photos.findIndex(p=>p.id===id)+1;
+function renderSheet(){$('#sheet').innerHTML=S.photos.map((p,i)=>`<div class="fr" data-id="${p.id}"><div class="ph"><span class="no">${i+1}</span>
+  ${p.url?`<img src="${p.url}" alt="사진 ${i+1}">`:`<span>사진 다시 올리기 필요<br>${esc(p.name)}</span>`}<button class="x" data-act="rm" aria-label="사진 ${i+1} 빼기">×</button></div>
+  <div class="meta">${esc(p.date)}</div><input data-act="memo" value="${esc(p.memo)}" placeholder="메모: 가게명, 가격, 한 줄 평" aria-label="사진 ${i+1} 메모"></div>`).join('')}
+$('#sheet').addEventListener('input',e=>{if(e.target.dataset.act==='memo'){const p=S.photos.find(x=>x.id===e.target.closest('.fr').dataset.id);if(p)p.memo=e.target.value}});
+$('#sheet').addEventListener('click',e=>{if(e.target.dataset.act!=='rm')return;const id=e.target.closest('.fr').dataset.id;
+  const p=S.photos.find(x=>x.id===id);p?.url&&URL.revokeObjectURL(p.url);S.photos=S.photos.filter(x=>x.id!==id);
+  S.topics.forEach(t=>t.photos=t.photos.filter(x=>x!==id));renderSheet();renderTopics()});
+const drop=$('#drop');drop.onclick=()=>$('#file').click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file').click()}};
+$('#file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+
+/* ---------- 입력 ---------- */
+function readForm(){S.title=$('#f-title').value.trim();S.story=$('#f-story').value;S.tone=$('#f-tone').value;
+  S.sp={type:$('#f-sp').value,brand:$('#f-brand').value.trim(),text:$('#f-sptext').value.trim()}}
+function writeForm(){$('#f-title').value=S.title;$('#f-story').value=S.story;$('#f-tone').value=S.tone||$('#f-tone').options[0].value;
+  $('#f-sp').value=S.sp.type||'';$('#f-brand').value=S.sp.brand||'';$('#f-sptext').value=S.sp.text||'';spToggle();$('#sample-note').classList.toggle('hide',S.story!==SAMPLE_STORY)}
+function spToggle(){const on=!!$('#f-sp').value;$('#sp-box').classList.toggle('hide',!on);
+  if(on&&!$('#f-sptext').value)$('#f-sptext').value=`이 글은 ${$('#f-brand').value||'{협찬사}'}로부터 ${$('#f-sp').value}을(를) 받아 작성했습니다.`}
+$('#f-sp').onchange=()=>{$('#f-sptext').value='';spToggle()};
+$('#f-brand').onchange=()=>{const t=$('#f-sptext');if(/\{협찬사\}/.test(t.value))t.value=t.value.replace('{협찬사}',$('#f-brand').value)};
+$('#f-story').oninput=()=>$('#sample-note').classList.add('hide');
+
+/* ---------- 상태·Claude 호출 ---------- */
+function status(m,err){const s=$('#st');s.textContent=m||'';s.classList.toggle('err',!!err)}
+const ERR={not_granted:'Claude 사용이 허용되지 않았어요.',rate_limited:'요청이 많거나 사용 한도에 닿았어요. 잠시 뒤 다시 눌러주세요.',invalid_json:'응답 형식이 어긋났어요. 한 번 더 눌러주세요.',
+  image_rejected:'사진 중 보낼 수 없는 파일이 있어요.',refused:'이 내용으로는 작성할 수 없다는 응답이 왔어요. 스토리를 조금 바꿔 보세요.',session_expired:'다시 로그인해 주세요.',prompt_too_large:'스토리나 메모가 너무 길어요. 조금 줄여주세요.'};
+const errMsg=e=>ERR[e?.code]||'연결이 잠시 끊겼어요. 다시 시도해 주세요.';
+async function ask(prompt,images,label,onText){ctl=new AbortController();const t0=Date.now();$('#b-stop').classList.remove('hide');
+  busy(true);status(`${label} 생각하는 중… 0초`);timer=setInterval(()=>{if(!$('#st').dataset.stream)status(`${label} 생각하는 중… ${Math.round((Date.now()-t0)/1000)}초`)},1000);
+  try{const opts={signal:ctl.signal,modelTier:'default',cache:false,onText:({text})=>{$('#st').dataset.stream=1;status(`${label} 쓰는 중… ${text.length.toLocaleString()}자`);onText&&onText(text)}};
+    if(images.length&&imgMax)opts.images=images.slice(0,imgMax);
+    return await sample.json(prompt,opts)}
+  finally{clearInterval(timer);delete $('#st').dataset.stream;busy(false);$('#b-stop').classList.add('hide')}}
+$('#b-stop').onclick=()=>ctl?.abort();
+function busy(on){document.querySelectorAll('[data-ai]').forEach(b=>b.disabled=on||!sample);$('#b-plan').disabled=on||!sample}
+function pickImages(ids){const ps=ids.map(id=>S.photos.find(p=>p.id===id)).filter(p=>p&&p.blob);
+  if(!imgMax||ps.length<=imgMax)return ps;const out=[];for(let i=0;i<imgMax;i++)out.push(ps[Math.floor(i*ps.length/imgMax)]);return out}
+const photoLines=ids=>ids.map(id=>{const p=S.photos.find(x=>x.id===id);return p?`사진 ${pno(id)} | ${p.date} | 메모: ${p.memo||'(없음)'}`:''}).filter(Boolean).join('\n');
+
+/* ---------- 2. 주제 나누기 ---------- */
+$('#b-plan').onclick=async()=>{readForm();if(!S.story.trim()&&!S.photos.length){status('스토리나 사진을 먼저 넣어주세요.',true);return}
+  const imgs=pickImages(S.photos.map(p=>p.id));
+  const prompt=`너는 네이버 블로그 여행·맛집 에디터다. 아래 여행 스토리와 사진 목록으로 블로그 글 주제를 나눠라.
+규칙:
+- 글 하나 = 장소 하나 또는 정보 주제 하나. 분류는 ${CATS.join(', ')} 중 하나.
+- 사진이 6장 이상이면 '총정리' 글을 1개 포함한다.
+- 각 사진은 가장 잘 맞는 글 하나에 배정한다. 총정리 글은 다른 글의 대표 사진을 1~2장씩 함께 써도 된다.
+- mainKeyword는 사람들이 네이버에서 실제로 검색할 형태(지역 + 업종/메뉴/주제, 예: "오사카 라멘 맛집", "교토 기요미즈데라 아침")로 쓴다.
+- 스토리와 메모에 없는 가게명, 가격, 사실을 지어내지 않는다. 작성 전에 사용자가 확인해야 할 정보는 missing에 적는다.
+- 발행 순서를 고려해 검색 수요가 큰 글(맛집, 교통·팁)을 앞에 둔다.
+첨부 이미지는 다음 사진 번호의 순서와 같다: ${imgs.map(p=>pno(p.id)).join(', ')||'(이미지 없음)'}
+
+[작업 이름] ${S.title||'(없음)'}
+[스토리]
+${S.story.slice(0,12000)}
+[사진 목록]
+${photoLines(S.photos.map(p=>p.id))||'(사진 없음)'}
+
+JSON만 답하라. 형식:
+{"topics":[{"title":"작업용 제목","category":"맛집","mainKeyword":"오사카 라멘 맛집","subKeywords":["도톤보리 라멘"],"photos":[1,2],"angle":"이 글만의 포인트 한 문장","missing":["영업시간"]}]}`;
+  try{const r=await ask(prompt,imgs.map(p=>p.blob),'주제 나누는');const list=Array.isArray(r?.topics)?r.topics:[];
+    if(!list.length)throw{code:'invalid_json'};
+    S.topics=list.map(t=>({id:'t'+Math.random().toString(36).slice(2,8),title:String(t.title||''),category:CATS.includes(t.category)?t.category:'명소',
+      mainKeyword:String(t.mainKeyword||''),subKeywords:(Array.isArray(t.subKeywords)?t.subKeywords:[]).map(String).slice(0,6),
+      photos:(Array.isArray(t.photos)?t.photos:[]).map(n=>S.photos[Number(n)-1]?.id).filter(Boolean),angle:String(t.angle||''),
+      missing:(Array.isArray(t.missing)?t.missing:[]).map(String).slice(0,6),draft:null}));
+    renderTopics();status(`주제 ${S.topics.length}개로 나눴어요. 확인하고 고친 다음 초안을 만드세요.`);save(true)}
+  catch(e){if(e?.code!=='cancelled')status(errMsg(e),true);else status('멈췄어요.')}};
+$('#b-add').onclick=()=>{S.topics.push({id:'t'+Math.random().toString(36).slice(2,8),title:'새 글',category:'맛집',mainKeyword:'',subKeywords:[],photos:[],angle:'',missing:[],draft:null});renderTopics()};
+
+function renderTopics(){const box=$('#topics');
+  if(!S.topics.length){box.innerHTML='<div class="empty">아직 주제가 없어요. 1단계를 채우고 \'주제 나누기\'를 누르거나 직접 추가하세요.</div>';return}
+  box.innerHTML=S.topics.map((t,i)=>`<article class="tp" data-id="${t.id}">
+    <div class="head"><div><label>글 ${i+1} · 작업용 제목</label><input data-f="title" value="${esc(t.title)}"></div>
+      <div><label>분류</label><select data-f="category">${CATS.map(c=>`<option${c===t.category?' selected':''}>${c}</option>`).join('')}</select></div>
+      <div><label>메인 키워드</label><input data-f="mainKeyword" value="${esc(t.mainKeyword)}" placeholder="예: 오사카 라멘 맛집"></div></div>
+    <label>보조 키워드 (쉼표로 구분)</label><input data-f="subKeywords" value="${esc(t.subKeywords.join(', '))}">
+    ${t.angle?`<p class="angle">${esc(t.angle)}</p>`:''}${t.missing.length?`<p class="miss">작성 전 확인: ${esc(t.missing.join(', '))}</p>`:''}
+    <label>이 글에 쓸 사진 (눌러서 넣고 빼기, ${t.photos.length}장)</label>
+    <div class="chips">${S.photos.map((p,j)=>`<button class="chip" data-pid="${p.id}" aria-pressed="${t.photos.includes(p.id)}">${p.url?`<img src="${p.url}" alt="">`:''}${j+1}</button>`).join('')||'<span class="note">사진이 없어요.</span>'}</div>
+    <div class="bar"><button class="btn pri" data-ai data-act="draft"${sample?'':' disabled'}>${t.draft?'초안 다시 쓰기':'초안 작성'}</button>
+      <button class="btn sm" data-act="up" aria-label="위로">↑</button><button class="btn sm" data-act="down" aria-label="아래로">↓</button><button class="btn sm" data-act="del">삭제</button></div>
+    <div class="dslot"></div></article>`).join('');
+  S.topics.forEach(t=>t.draft&&renderDraft(t))}
+const tOf=el=>S.topics.find(t=>t.id===el.closest('.tp')?.dataset.id);
+$('#topics').addEventListener('input',e=>{const f=e.target.dataset.f,t=tOf(e.target);if(!f||!t)return;
+  t[f]=f==='subKeywords'?e.target.value.split(',').map(s=>s.trim()).filter(Boolean):e.target.value;
+  if(t.draft&&f==='mainKeyword')renderDraft(t)});
+$('#topics').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=tOf(b);if(!t)return;
+  if(b.dataset.pid){const id=b.dataset.pid;t.photos=t.photos.includes(id)?t.photos.filter(x=>x!==id):[...t.photos,id].sort((a,c)=>pno(a)-pno(c));
+    b.setAttribute('aria-pressed',t.photos.includes(id));b.closest('.tp').querySelector('.chips').previousElementSibling.textContent=`이 글에 쓸 사진 (눌러서 넣고 빼기, ${t.photos.length}장)`;return}
+  const i=S.topics.indexOf(t),a=b.dataset.act;
+  if(a==='del'){if(b.dataset.sure){S.topics.splice(i,1);renderTopics()}else{b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제'}}
+  else if(a==='up'&&i>0){[S.topics[i-1],S.topics[i]]=[S.topics[i],S.topics[i-1]];renderTopics()}
+  else if(a==='down'&&i<S.topics.length-1){[S.topics[i+1],S.topics[i]]=[S.topics[i],S.topics[i+1]];renderTopics()}
+  else if(a==='draft')draft(t);
+  else if(a==='copy')copyDraft(t,b,true);else if(a==='copyt')copyDraft(t,b,false);
+  else if(a==='tags')copyText(t.draft.tags.map(x=>'#'+x.replace(/\s+/g,'')).join(' '),b)});
+$('#topics').addEventListener('change',e=>{if(e.target.name?.startsWith('ttl-')){const t=tOf(e.target);t.draft.pick=Number(e.target.value);renderDraft(t)}});
+
+/* ---------- 3. 초안 ---------- */
+async function draft(t){readForm();const imgs=pickImages(t.photos);const sp=S.sp.type;
+  const series=S.topics.map((x,i)=>`${i+1}. [${x.category}] ${x.title}`).join('\n');
+  const prompt=`너는 네이버 블로그 여행·맛집 글을 쓰는 블로거 본인이다. 아래 자료만으로 글 1편의 초안을 쓴다.
+[분류] ${t.category}
+[작업용 제목] ${t.title}
+[메인 키워드] ${t.mainKeyword||'(없음: 적절히 정해서 titles에 반영)'}
+[보조 키워드] ${t.subKeywords.join(', ')||'(없음)'}
+[이 글의 포인트] ${t.angle||'(없음)'}
+[문체] ${S.tone}
+[양식 — 이 구조를 따른다]
+${TPL[t.category]||DEF_TPL[t.category]}
+[전체 시리즈 목차 — 마무리에서 다음 글 예고에 활용]
+${series}
+[여행 스토리 원문]
+${S.story.slice(0,10000)}
+[이 글에 쓸 사진] (첨부 이미지는 사진 번호 ${imgs.map(p=>pno(p.id)).join(', ')||'없음'} 순서)
+${photoLines(t.photos)||'(없음)'}
+${sp?`[협찬] ${sp}. intro의 맨 첫 문장으로 다음 문구를 한 글자도 바꾸지 말고 넣는다: "${S.sp.text}"`:'[협찬] 없음. 협찬·광고 문구를 넣지 않는다.'}
+
+작성 규칙:
+- 스토리·메모·사진에서 확인되지 않는 가게명, 가격, 영업시간, 주소, 수치는 지어내지 말고 "[확인 필요]"로 적는다.
+- 메인 키워드를 제목 앞쪽에 두고, 본문 전체에 3~5회 자연스럽게 넣는다. 키워드 나열 금지.
+- 본문(intro+sections+outro) 1,500~2,500자. 소제목 4~6개.
+- 배정된 사진을 모두 한 번씩, 내용에 맞는 위치에 photo 블록으로 넣는다. n은 위의 사진 번호. caption은 짧게.
+- 직접 경험한 감각(맛, 소리, 대기, 동선)을 구체적으로. 아쉬운 점 1개 이상.
+- "최고, 무조건, 완벽, 역대급, 인생○○, 강추" 같은 과장 표현과 이모지 남발 금지.
+- titles는 3개. 모두 메인 키워드로 시작하거나 앞쪽에 두고 30자 안팎.${sp?' 협찬 글이므로 제목 끝에 "(협찬)"을 붙인 안도 1개 포함.':''}
+- tags는 8~12개, # 없이. verify에는 발행 전에 사용자가 사실 확인해야 할 항목을 적는다.
+
+JSON만 답하라. 형식:
+{"titles":["","",""],"intro":"도입 문단","sections":[{"heading":"기본 정보","blocks":[{"type":"info","rows":[["위치","[확인 필요]"],["영업시간","[확인 필요]"]]},{"type":"text","text":"문단"},{"type":"photo","n":3,"caption":"짧은 설명"}]}],"outro":"마무리 문단","tags":["오사카맛집"],"verify":["영업시간"]}`;
+  const slot=document.querySelector(`.tp[data-id="${t.id}"] .dslot`);
+  try{const r=await ask(prompt,imgs.map(p=>p.blob),`'${t.title}' 초안`);
+    if(!r||!Array.isArray(r.sections))throw{code:'invalid_json'};
+    const n2id=n=>S.photos[Number(n)-1]?.id||null;
+    t.draft={pick:0,titles:(Array.isArray(r.titles)?r.titles:[]).map(String).filter(Boolean).slice(0,3),intro:String(r.intro||''),outro:String(r.outro||''),
+      tags:(Array.isArray(r.tags)?r.tags:[]).map(s=>String(s).replace(/^#/,'')).slice(0,15),verify:(Array.isArray(r.verify)?r.verify:[]).map(String),
+      sections:r.sections.map(s=>({heading:String(s?.heading||''),blocks:(Array.isArray(s?.blocks)?s.blocks:[]).map(b=>b?.type==='photo'?{type:'photo',id:n2id(b.n),caption:String(b.caption||'')}
+        :b?.type==='info'?{type:'info',rows:(Array.isArray(b.rows)?b.rows:[]).map(r=>[String(r?.[0]??''),String(r?.[1]??'')])}:{type:'text',text:String(b?.text||'')})}))};
+    if(!t.draft.titles.length)t.draft.titles=[t.title];
+    renderTopics();status(`'${t.title}' 초안 완성. 오른쪽 점검표를 보고 다듬으세요.`);save(true)}
+  catch(e){if(e?.code!=='cancelled')status(errMsg(e),true);else status('멈췄어요.')}}
+
+const plainOf=d=>[d.intro,...d.sections.flatMap(s=>[s.heading,...s.blocks.map(b=>b.type==='text'?b.text:b.type==='info'?b.rows.map(r=>r.join(' ')).join(' '):'')]),d.outro].join('\n');
+function checks(t){const d=t.draft,body=plainOf(d),kw=t.mainKeyword.trim(),title=d.titles[d.pick]||'';
+  const nosp=body.replace(/\s/g,'').length,photos=d.sections.flatMap(s=>s.blocks).filter(b=>b.type==='photo'&&b.id).length;
+  const cnt=kw?body.split(kw).length-1:0,heads=d.sections.filter(s=>s.heading).length,unk=(body.match(/\[확인 필요\]/g)||[]).length;
+  const bad=BAD.filter(w=>body.includes(w)||title.includes(w));const kwPos=kw?title.indexOf(kw):-1;
+  const out=[[nosp>=1200&&nosp<=2600,`본문 ${body.length.toLocaleString()}자 (공백 제외 ${nosp.toLocaleString()}자)`,'권장 1,500~2,500자'],
+    [photos>=8,`사진 ${photos}장`,photos<8?'10장 이상이면 좋아요':''],
+    [kw&&cnt>=3&&cnt<=6,kw?`메인 키워드 "${kw}" ${cnt}회`:'메인 키워드 없음','권장 3~5회'],
+    [kwPos>=0&&kwPos<=12,kwPos<0?'선택한 제목에 메인 키워드 없음':'제목 앞쪽에 메인 키워드 있음',`제목 ${title.length}자`],
+    [heads>=4&&heads<=7,`소제목 ${heads}개`,'권장 4~6개'],
+    [!bad.length,bad.length?`과장 표현: ${bad.join(', ')}`:'과장 표현 없음',''],
+    [!unk,unk?`[확인 필요] ${unk}곳`:'확인 필요 표시 없음',unk?'발행 전에 채워 넣으세요':'']];
+  if(S.sp.type)out.push([!!S.sp.text&&d.intro.trim().startsWith(S.sp.text.slice(0,12)),d.intro.trim().startsWith(S.sp.text.slice(0,12))?'도입 첫 문장에 협찬 표기 있음':'도입 첫 부분에 협찬 표기 없음','⚠️ 심사지침 원문 확인']);
+  return out}
+function renderDraft(t){const slot=document.querySelector(`.tp[data-id="${t.id}"] .dslot`);if(!slot)return;const d=t.draft;
+  const ph=id=>{const p=S.photos.find(x=>x.id===id);return p};
+  const block=b=>b.type==='text'?`<p>${esc(b.text)}</p>`:b.type==='info'?`<table class="info">${b.rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`
+    :(()=>{const p=ph(b.id);return `<figure>${p?.url?`<img class="pimg" src="${p.url}" alt="">`:`<div class="pph">사진 ${b.id?pno(b.id):'?'}${p?' · '+esc(p.name):''}</div>`}${b.caption?`<figcaption>사진 ${b.id?pno(b.id):'?'} · ${esc(b.caption)}</figcaption>`:''}</figure>`})();
+  const order=d.sections.flatMap(s=>s.blocks).filter(b=>b.type==='photo'&&b.id).map(b=>pno(b.id));
+  const unused=t.photos.filter(id=>!order.includes(pno(id))).map(pno);
+  slot.innerHTML=`<div class="draft"><div class="paper">
+    <div class="titles" role="radiogroup" aria-label="제목 후보">${d.titles.map((x,i)=>`<label><input type="radio" name="ttl-${t.id}" value="${i}"${i===d.pick?' checked':''}><span>${esc(x)}</span></label>`).join('')}</div>
+    <p style="margin-top:14px">${esc(d.intro)}</p>
+    ${d.sections.map(s=>`${s.heading?`<h4>${esc(s.heading)}</h4>`:''}${s.blocks.map(block).join('')}`).join('')}
+    <p>${esc(d.outro)}</p><p class="tags">${esc(d.tags.map(x=>'#'+x.replace(/\s+/g,'')).join(' '))}</p></div>
+    <aside class="side"><div class="card"><h3>SEO·검토 점검표</h3><ul class="chk">${checks(t).map(([ok,a,b])=>`<li class="${ok?'':'w'}"><span class="d"></span><span><b>${esc(a)}</b>${b?`<br><span class="note">${esc(b)}</span>`:''}</span></li>`).join('')}</ul></div>
+    ${d.verify.length?`<div class="card"><h3>발행 전 사실 확인</h3><ul class="chk">${d.verify.map(v=>`<li class="w"><span class="d"></span><span>${esc(v)}</span></li>`).join('')}</ul></div>`:''}
+    <div class="card"><h3>사진 업로드 순서</h3><p class="order">${order.length?esc(order.join(' → ')):'없음'}</p>${unused.length?`<p class="warnline">본문에 안 들어간 사진: ${esc(unused.join(', '))}</p>`:''}</div>
+    <div class="card"><div class="row" style="gap:8px"><button class="btn sm" data-act="copy">서식 복사</button><button class="btn sm" data-act="copyt">텍스트 복사</button><button class="btn sm" data-act="tags">태그 복사</button></div>
+    <p class="note" style="margin-top:8px">스마트에디터에 붙여넣은 뒤 [사진 n] 자리에 사진을 넣고, 장소 글은 지도를 첨부하세요.</p></div></aside></div>`}
+function draftText(t){const d=t.draft,L=[d.titles[d.pick]||'','',d.intro,''];
+  d.sections.forEach(s=>{if(s.heading)L.push('■ '+s.heading);s.blocks.forEach(b=>L.push(b.type==='text'?b.text:b.type==='info'?b.rows.map(r=>`· ${r[0]}: ${r[1]}`).join('\n'):`[사진 ${b.id?pno(b.id):'?'}] ${b.caption}`));L.push('')});
+  L.push(d.outro,'',d.tags.map(x=>'#'+x.replace(/\s+/g,'')).join(' '));return L.join('\n')}
+function draftHtml(t){const d=t.draft;let h=`<p>${esc(d.intro)}</p>`;
+  d.sections.forEach(s=>{if(s.heading)h+=`<h3>${esc(s.heading)}</h3>`;s.blocks.forEach(b=>{h+=b.type==='text'?`<p>${esc(b.text).replace(/\n/g,'<br>')}</p>`:b.type==='info'?`<p>${b.rows.map(r=>`<b>${esc(r[0])}</b> ${esc(r[1])}`).join('<br>')}</p>`:`<p style="color:#888">[사진 ${b.id?pno(b.id):'?'}] ${esc(b.caption)}</p>`})});
+  return h+`<p>${esc(d.outro)}</p><p>${esc(d.tags.map(x=>'#'+x.replace(/\s+/g,'')).join(' '))}</p>`}
+async function copyText(s,b){try{await navigator.clipboard.writeText(s);flash(b,'복사됨')}catch(e){flash(b,'복사 실패')}}
+async function copyDraft(t,b,rich){const txt=draftText(t);
+  if(rich&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([draftHtml(t)],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);flash(b,'복사됨 (제목은 따로)');return}catch(e){}}
+  copyText(txt,b)}
+function flash(b,m){const o=b.textContent;b.textContent=m;setTimeout(()=>b.textContent=o,1600)}
+
+/* ---------- 저장 ---------- */
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const snapshot=()=>({title:S.title,story:S.story,tone:S.tone,sp:S.sp,photos:S.photos.map(({id,name,date,memo})=>({id,name,date,memo})),topics:S.topics});
+async function save(quiet){readForm();if(!S.title&&!S.story.trim()&&!S.topics.length){quiet||status('저장할 내용이 없어요.',true);return}
+  S.pid=S.pid||'p-'+Date.now();const doc={kind:'project',updatedAt:Date.now(),title:S.title||'(제목 없음)',topics:S.topics.length,drafts:S.topics.filter(t=>t.draft).length,data:snapshot()};
+  try{if(db&&uid)await db.collection('data/users/'+uid).doc(S.pid).set(doc);
+    else{const all=LS.get('bw.projects',{});all[S.pid]=doc;if(!LS.set('bw.projects',all))throw 0}
+    if(!quiet)status('보관함에 저장했어요.')}catch(e){status(e?.code==='quota_exceeded'?'보관함이 가득 찼어요. 오래된 작업을 지워주세요.':'저장하지 못했어요. 잠시 뒤 다시 눌러주세요.',true)}}
+$('#b-save').onclick=()=>save(false);
+async function listProjects(){if(db&&uid){const s=await db.collection('data/users/'+uid).get();return s.docs.map(d=>({id:d.id,...d.data()})).filter(d=>d.kind==='project')}
+  return Object.entries(LS.get('bw.projects',{})).map(([id,v])=>({id,...v}))}
+async function renderArch(){const box=$('#arch');$('#arch-where').dataset.mode=db&&uid?'db':'local';
+  if(!(db&&uid))$('#arch-where').textContent='이 브라우저에만 저장됩니다(계정 저장소에 연결되지 않음). 사진 파일은 저장하지 않으니, 불러온 뒤 같은 사진을 다시 올리면 파일 이름으로 연결됩니다.';
+  box.innerHTML='<div class="empty">불러오는 중…</div>';let list=[];
+  try{list=(await listProjects()).sort((a,b)=>b.updatedAt-a.updatedAt)}catch(e){box.innerHTML='<div class="empty">보관함을 불러오지 못했어요.</div>';return}
+  if(!list.length){box.innerHTML='<div class="empty">저장된 작업이 없어요. 작성 탭에서 \'보관함에 저장\'을 누르면 여기에 쌓입니다.</div>';return}
+  box.innerHTML='<ul>'+list.map(p=>`<li data-id="${esc(p.id)}"><span class="t">${esc(p.title)}</span><span class="m">${esc(fmtTime(p.updatedAt))} · 주제 ${Number(p.topics)||0}개 · 초안 ${Number(p.drafts)||0}편</span>
+    <button class="btn sm" data-act="open">불러오기</button><button class="btn sm" data-act="del">삭제</button></li>`).join('')+'</ul>';
+  box.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('li').dataset.id,p=list.find(x=>x.id===id);
+    if(b.dataset.act==='open'){load(id,p.data);show('write')}
+    else if(b.dataset.sure){try{if(db&&uid)await db.collection('data/users/'+uid).doc(id).delete();else{const all=LS.get('bw.projects',{});delete all[id];LS.set('bw.projects',all)}}catch(e){}renderArch()}
+    else{b.dataset.sure=1;b.textContent='한 번 더 누르면 삭제'}}}
+function load(id,d){S.photos.forEach(p=>p.url&&URL.revokeObjectURL(p.url));Object.assign(S,{pid:id,title:d.title||'',story:d.story||'',tone:d.tone||'',sp:d.sp||{type:'',brand:'',text:''},
+  photos:(d.photos||[]).map(p=>({...p,blob:null,url:''})),topics:d.topics||[]});writeForm();renderSheet();renderTopics();
+  status(S.photos.length?`불러왔어요. 사진 ${S.photos.length}장을 다시 올리면 파일 이름으로 연결됩니다.`:'불러왔어요.')}
+$('#b-new').onclick=()=>{if(!$('#b-new').dataset.sure){$('#b-new').dataset.sure=1;$('#b-new').textContent='저장 안 한 내용은 사라져요. 한 번 더';setTimeout(()=>{delete $('#b-new').dataset.sure;$('#b-new').textContent='새 작업'},3000);return}
+  delete $('#b-new').dataset.sure;$('#b-new').textContent='새 작업';load(null,{story:''});status('새 작업을 시작했어요.')};
+
+/* ---------- 양식 탭 ---------- */
+function renderTpl(){$('#tpl').innerHTML=CATS.map(c=>`<div><label for="tp-${c}">${c}</label><textarea id="tp-${c}" data-c="${c}">${esc(TPL[c]||DEF_TPL[c])}</textarea></div>`).join('')}
+$('#b-tsave').onclick=async()=>{document.querySelectorAll('#tpl textarea').forEach(a=>TPL[a.dataset.c]=a.value);
+  try{if(db&&uid)await db.collection('data/users/'+uid).doc('templates').set({kind:'templates',tpl:TPL});else LS.set('bw.tpl',TPL);$('#tst').textContent='저장했어요. 다음 초안부터 적용됩니다.'}
+  catch(e){$('#tst').textContent='저장하지 못했어요.'}};
+$('#b-treset').onclick=()=>{TPL={...DEF_TPL};renderTpl();$('#tst').textContent='기본값으로 되돌렸어요. 저장을 눌러야 유지됩니다.'};
+
+/* ---------- 탭 ---------- */
+function show(v){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  ['write','arch','tpl'].forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));if(v==='arch')renderArch();if(v==='tpl')renderTpl()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+/* ---------- 시작 ---------- */
+S.story=SAMPLE_STORY;writeForm();renderSheet();renderTopics();busy(false);
+TPL={...DEF_TPL,...LS.get('bw.tpl',{})};
+(async()=>{const c=window.claude;
+  if(c?.use){const [s,d,u]=await Promise.all([c.use('sample').catch(()=>null),c.use('db').catch(()=>null),c.use('user').catch(()=>null)]);
+    sample=s;if(sample){try{imgMax=(await sample.limits())?.images?.maxCount||0}catch(e){imgMax=0}}
+    if(d&&u){try{uid=await u.id()}catch(e){uid=null}if(uid){db=d;try{const tdoc=await db.collection('data/users/'+uid).doc('templates').get();if(tdoc.exists&&tdoc.data().tpl)TPL={...DEF_TPL,...tdoc.data().tpl}}catch(e){}}}}
+  $('#noai').classList.toggle('hide',!!sample);busy(false);renderTopics();
+  if(sample&&!imgMax)status('이 화면에서는 사진을 Claude에 보낼 수 없어 메모와 스토리만으로 작성합니다.')})();
+}
+</script>
+</body>
+</html>
